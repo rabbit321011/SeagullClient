@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face {
+  font-family: "FusionPixel";
+  src: url("../dist/fonts/fusion-pixel-12px.otf") format("opentype");
+  font-display: block;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: "FusionPixel", monospace;
+  -webkit-font-smoothing: none;
+  image-rendering: pixelated;
+}
+#card {
+  position: relative;
+  width: 356px;
+  height: 112px;
+  margin: 4px;
+  background: #F5F2EB;
+  border: 2px solid #6A665D;
+  box-shadow: 4px 5px 10px rgba(40, 28, 4, .38);
+  border-radius: 3px;
+  overflow: hidden;
+  cursor: pointer;
+  animation: popIn .16s ease-out;
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#bar {
+  height: 30px;
+  background: #4E4D47;
+  color: #EFECE5;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  gap: 6px;
+  font-size: 18px;
+}
+#bar img {
+  height: 18px;
+  width: auto;
+  image-rendering: pixelated;
+}
+#close {
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 20px;
+  color: #D8D3CA;
+  cursor: pointer;
+}
+#close:hover { color: #fff; }
+#body {
+  height: 78px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#av {
+  width: 52px;
+  height: 52px;
+  border-radius: 3px;
+  border: 1px solid #cfc8bc;
+  flex-shrink: 0;
+  object-fit: cover;
+  background: #E7E0D7;
+}
+#info {
+  flex: 1;
+  min-width: 0;
+}
+#title {
+  font-size: 21px;
+  color: #3b3832;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+#msg {
+  font-size: 18px;
+  color: #6b665c;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.25;
+  word-break: break-word;
+}
+</style>
+</head>
+<body>
+  <div id="card">
+    <div id="bar">
+      <img src="../dist/spr/ReChatTitle.png">
+      <span>S4U 新消息</span>
+      <span id="close" title="关闭">×</span>
+    </div>
+    <div id="body">
+      <img id="av" src="../dist/spr/RECHAT.png">
+      <div id="info">
+        <div id="title">新消息</div>
+        <div id="msg"></div>
+      </div>
+    </div>
+  </div>
+<script>
+const { ipcRenderer } = require('electron');
+const card = document.getElementById('card');
+const closeBtn = document.getElementById('close');
+const av = document.getElementById('av');
+const titleEl = document.getElementById('title');
+const msgEl = document.getElementById('msg');
+
+ipcRenderer.on('notify-data', (_e, data) => {
+  titleEl.textContent = data.title || '新消息';
+  msgEl.textContent = data.body || '';
+  if (data.iconDataUrl) {
+    av.src = data.iconDataUrl;
+    av.style.imageRendering = 'auto';
+  } else {
+    av.src = '../dist/spr/RECHAT.png';
+    av.style.imageRendering = 'pixelated';
+  }
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = 'popIn .16s ease-out';
+});
+
+card.addEventListener('click', (e) => {
+  if (e.target === closeBtn) return;
+  ipcRenderer.send('notify-click');
+});
+
+closeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  ipcRenderer.send('notify-close');
+});
+
+card.addEventListener('mouseenter', () => ipcRenderer.send('notify-hover', true));
+card.addEventListener('mouseleave', () => ipcRenderer.send('notify-hover', false));
+</script>
+</body>
+</html>

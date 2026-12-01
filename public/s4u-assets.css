@@ -1,0 +1,22 @@
+@font-face {
+  font-family: "FusionPixel";
+  src: url("./fonts/fusion-pixel-12px.otf") format("opentype");
+  font-display: block;
+}
+
+#stage {
+  cursor: url('./spr/Cursor.png') 1 1, auto;
+}
+
+.cursorable,
+.ditem,
+.list-row,
+.ctx-item,
+.cbtn,
+.ctab {
+  cursor: url('./spr/Cursor2.png') 3 3, pointer;
+}
+
+.win-bg {
+  border-image: url('./spr/WindowsBG.png') 19 9 6 7 fill stretch;
+}

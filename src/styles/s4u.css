@@ -1,0 +1,401 @@
+/* 字体、光标、九宫格边框贴图由 public/s4u-assets.css 提供，确保 dev 与 file:// 路径一致 */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #7d5f28;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  font-family: "FusionPixel", monospace;
+  -webkit-font-smoothing: none;
+  text-rendering: geometricPrecision;
+  image-rendering: pixelated;
+  will-change: transform;
+}
+
+#desk {
+  position: absolute;
+  inset: 0;
+  background-color: #DCBE8C;
+  background-image: conic-gradient(
+    from 90deg at 50% 50%,
+    rgba(255, 255, 255, .30) 0 25%,
+    transparent 0 50%,
+    rgba(255, 255, 255, .30) 0 75%,
+    transparent 0
+  );
+  background-size: 6px 6px;
+}
+
+#desk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(115% 92% at 41% 25%, rgba(255, 247, 222, .6) 0%, rgba(255, 241, 208, .2) 40%, rgba(160, 105, 15, 0) 66%),
+    radial-gradient(128% 118% at 50% 38%, rgba(0, 0, 0, 0) 42%, rgba(122, 78, 6, .3) 100%);
+}
+
+.cursorable {
+  cursor: url('/spr/Cursor2.png') 3 3, pointer;
+}
+
+/* 顶部栏 */
+#topbar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 48px;
+  background: #EFECE5;
+  border-bottom: 2px solid #6A665D;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .85) inset, 0 -2px 0 #FBF9F5 inset;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 31px;
+  color: #4A463E;
+  z-index: 60;
+}
+
+.esc {
+  height: 35px;
+  padding: 0 3px;
+  background: #B2A38A;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.tb {
+  width: 29px;
+  height: 26px;
+  background: #B2A38A;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity .08s linear;
+}
+
+.wbtn, .ditem, .tb {
+  transition: opacity .08s linear;
+}
+
+.wbtn:hover, .ditem:hover, .tb:hover { opacity: .88; }
+.wbtn:active, .ditem:active, .tb:active { opacity: .72; }
+
+/* 窗口通用 */
+.win {
+  position: absolute;
+  box-shadow: 6px 8px 14px rgba(40, 28, 4, .32);
+  contain: layout style;
+}
+
+.win.dragging {
+  will-change: transform;
+}
+
+.win-bg {
+  position: absolute;
+  inset: 0;
+  border-style: solid;
+  border-width: 49.4px 23.4px 15.6px 18.2px;
+  pointer-events: none;
+}
+
+/* Dock */
+.ditem {
+  position: absolute;
+  width: 96px;
+  text-align: center;
+  cursor: url('/spr/Cursor2.png') 3 3, pointer;
+  margin-left: -48px;
+}
+
+.ditem img {
+  display: block;
+  margin: 0 auto;
+}
+
+.ditem.on .dlabel {
+  background: #6C685C;
+  color: #F2EEE5;
+}
+
+.ditem.on img {
+  transform: translateY(-2px);
+}
+
+.dlabel {
+  display: inline-block;
+  line-height: 1;
+  margin-top: 2px;
+  white-space: nowrap;
+  font-size: 31px;
+  color: #4A4740;
+  background: rgba(247, 243, 234, .88);
+  padding: 1px 6px 3px;
+  border-radius: 2px;
+}
+
+.dock-dot {
+  position: absolute;
+  left: -10px;
+  top: -12px;
+  min-width: 20.8px;
+  height: 20.8px;
+  padding: 0 5.2px;
+  background: #BE3A2B;
+  color: #fff;
+  font-size: 15.6px;
+  line-height: 20.8px;
+  text-align: center;
+  box-shadow: 0 0 0 1px #7C2318;
+}
+
+/* 列表通用 */
+.list-row {
+  position: relative;
+  width: 100%;
+  cursor: url('/spr/Cursor2.png') 3 3, pointer;
+  transition: background-color .06s linear;
+}
+
+.list-row:hover {
+  background: rgba(179, 166, 147, .26);
+}
+
+.list-row.rowcur {
+  background: rgba(179, 166, 147, .82);
+}
+
+.list-row.rowsel {
+  box-shadow: inset 0 0 0 2px rgba(78, 77, 71, .65);
+}
+
+/* 隐藏原生滚动条 */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: contain;
+}
+.no-scrollbar::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* 气泡与可选中文本（覆盖 * 的 user-select: none，让内部 span/div 都能正常划词复制） */
+.bub, .bub *,
+.selectable, .selectable *,
+input, textarea, select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.bub img, .bub video, .bub audio,
+.bub .recall-pill, .bub .fwd-card,
+.selectable .cbtn, .selectable .cursorable {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.bub {
+  padding: 9.4px 17.4px;
+  font-size: 30px;
+  line-height: 34px;
+  color: #3a3833;
+  background: #E7E0D7;
+  box-shadow: 0 0 0 1px #D3CBBF;
+  border-radius: 7.8px;
+  max-width: 520px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: text;
+}
+
+.msgrow.out .bub {
+  background: #B4CBC0;
+  box-shadow: 0 0 0 1px #94AA9F;
+}
+
+/* 撤回消息：保留原文但变灰，末尾跟小灰色椭圆胶囊 */
+.msgrow.recalled .bub {
+  background: #E9E5DE !important;
+  color: #9A958B !important;
+  box-shadow: 0 0 0 1px #D6D0C6 !important;
+}
+
+.msgrow.recalled img,
+.msgrow.recalled video {
+  opacity: .55;
+  filter: grayscale(.7);
+}
+
+.recall-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #B5AFA5;
+  color: #F5F2EB;
+  font-size: 17px;
+  line-height: 22px;
+  vertical-align: middle;
+  user-select: none;
+}
+
+/* 引用条 */
+.reply-quote {
+  font-size: 20px;
+  line-height: 24px;
+  color: #7A7469;
+  background: rgba(78, 77, 71, .09);
+  border-left: 3px solid #8C8476;
+  padding: 3px 8px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  max-width: 480px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.reply-quote:hover {
+  background: rgba(78, 77, 71, .16);
+}
+
+/* 合并转发卡片 */
+.fwd-card {
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid #bfb7a9;
+  border-radius: 5px;
+  cursor: pointer;
+  min-width: 220px;
+  user-select: none;
+}
+.fwd-card:hover {
+  background: rgba(255, 255, 255, .88);
+}
+
+/* 右键菜单 / 弹层 */
+.ctx-menu {
+  position: absolute;
+  min-width: 176px;
+  background: #F6F3EC;
+  border: 2px solid #6A665D;
+  box-shadow: 4px 5px 10px rgba(40, 28, 4, .3);
+  z-index: 200;
+  padding: 4px 0;
+}
+.ctx-item {
+  padding: 7px 16px;
+  font-size: 24px;
+  color: #4E4D47;
+  cursor: url('/spr/Cursor2.png') 3 3, pointer;
+  white-space: nowrap;
+}
+.ctx-item:hover {
+  background: #B3A693;
+  color: #2c2a26;
+}
+.ctx-item.danger {
+  color: #BE3A2B;
+}
+.ctx-item.danger:hover {
+  background: #BE3A2B;
+  color: #fff;
+}
+
+/* 按钮与标签 */
+.cbtn {
+  cursor: url('/spr/Cursor2.png') 3 3, pointer;
+  padding: 5px 11px;
+  color: #fff;
+  font-size: 19px;
+  border-radius: 3px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+.cbtn:hover { opacity: .88; }
+.cbtn:active { opacity: .75; }
+
+.cbadge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-size: 17px;
+  color: #fff;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.ctab {
+  cursor: url('/spr/Cursor2.png') 3 3, pointer;
+  padding: 6px 14px;
+  font-size: 22px;
+  color: #6b665c;
+  border-bottom: 3px solid transparent;
+}
+.ctab.on {
+  color: #3b3832;
+  border-bottom-color: #4E4D47;
+  background: rgba(179, 166, 147, .25);
+}
+
+.pixel-input {
+  font-family: inherit;
+  font-size: 20px;
+  padding: 4px 8px;
+  border: 1px solid #cfc8bc;
+  background: #fff;
+  color: #3b3832;
+  outline: none;
+  border-radius: 3px;
+}
+.pixel-input:focus {
+  border-color: #4E4D47;
+}
+
+.toast-bar {
+  position: absolute;
+  left: 50%;
+  top: 62px;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: 6px 18px;
+  background: rgba(78, 77, 71, .94);
+  color: #F5F2EB;
+  border-radius: 4px;
+  font-size: 23px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .25);
+  pointer-events: none;
+}

@@ -1,0 +1,13 @@
+# 依赖与构建产物
+node_modules/
+dist/
+
+# 个人状态与密钥配置（含免打扰/置顶/DeepSeek Key/真实 QQ 号）
+user-state.json
+user-state.json.tmp
+public/config.js
+
+# 系统与日志
+*.log
+.DS_Store
+Thumbs.db
