@@ -107,7 +107,7 @@ defineExpose({ entries, onClick });
     :key="item.key"
     class="ditem"
     :class="{ on: isActive(item) }"
-    :style="{ left: item.left + 'px', bottom: '18px' }"
+    :style="{ left: item.left + 'px', bottom: '18px', zIndex: 25 }"
     @click="onClick(item)"
   >
     <img :src="item.icon" style="width:83.2px;height:67.6px;image-rendering:pixelated">

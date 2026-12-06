@@ -12,6 +12,7 @@ import {
   loadAccounts,
   loadClients,
   loadRequests,
+  rebuildAccountCache,
   removeAccountLocally,
   restoreHiddenAccounts,
   saveSettings,
@@ -28,6 +29,7 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'focus'): void }>();
 
 const tab = ref<'accounts' | 'requests' | 'ai'>('accounts');
 const refreshing = ref(false);
+const rebuildingCache = ref(false);
 
 // 虚拟账号表单
 const showVirt = ref(false);
@@ -85,6 +87,18 @@ async function onRefreshAccounts() {
   refreshing.value = true;
   await Promise.all([loadAccounts(false), loadClients()]);
   refreshing.value = false;
+}
+
+async function onRebuildCache() {
+  if (rebuildingCache.value || !state.activeAccount) return;
+  rebuildingCache.value = true;
+  try {
+    await rebuildAccountCache(state.activeAccount);
+  } catch (e) {
+    showToast('重建缓存失败：' + (e instanceof Error ? e.message : String(e)));
+  } finally {
+    rebuildingCache.value = false;
+  }
 }
 
 async function onCreateVirtual() {
@@ -298,6 +312,9 @@ onUnmounted(stopSigninTimer);
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:10px">
             <div class="cbtn" style="background:#B2A38A" @click="onRefreshAccounts">
               {{ refreshing ? '刷新中…' : '刷新账号' }}
+            </div>
+            <div class="cbtn" style="background:#8D7E6A" title="清空当前账号本地消息缓存并从服务端全量重新同步" @click="onRebuildCache">
+              {{ rebuildingCache ? '重建中…' : '重建缓存' }}
             </div>
             <select v-if="signinClients.length" v-model="selectedClient" class="pixel-input" style="font-size:19px">
               <option value="auto">自动选择协议端</option>

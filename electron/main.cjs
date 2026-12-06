@@ -1,5 +1,6 @@
 const path = require('node:path');
 const fs = require('node:fs');
+const zlib = require('node:zlib');
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, screen, clipboard } = require('electron');
 
 // Windows 10/11 标识
@@ -16,6 +17,61 @@ let isQuitting = false;
 const ROOT = path.resolve(__dirname, '..');
 const DIST_INDEX = path.join(ROOT, 'dist', 'index.html');
 const STATE_FILE = path.join(ROOT, 'user-state.json');
+const CACHE_DIR = path.join(ROOT, 'cache');
+
+function msgCacheFilePath(account) {
+  const safe = String(account || '').trim().replace(/[^A-Za-z0-9_-]/g, '_');
+  if (!safe) return null;
+  const full = path.resolve(CACHE_DIR, `msg-${safe}.json.gz`);
+  if (!full.startsWith(CACHE_DIR + path.sep)) return null;
+  return full;
+}
+
+function readMsgCacheFile(account) {
+  try {
+    const fp = msgCacheFilePath(account);
+    if (!fp || !fs.existsSync(fp)) return null;
+    const raw = zlib.gunzipSync(fs.readFileSync(fp)).toString('utf8');
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function writeMsgCacheFile(account, data) {
+  try {
+    const fp = msgCacheFilePath(account);
+    if (!fp) return false;
+    fs.mkdirSync(CACHE_DIR, { recursive: true });
+    const gz = zlib.gzipSync(Buffer.from(JSON.stringify(data), 'utf8'), { level: 6 });
+    const tmp = fp + '.tmp';
+    fs.writeFileSync(tmp, gz);
+    fs.renameSync(tmp, fp);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearMsgCacheFile(account) {
+  try {
+    if (account) {
+      const fp = msgCacheFilePath(account);
+      if (fp && fs.existsSync(fp)) fs.unlinkSync(fp);
+      return true;
+    }
+    if (fs.existsSync(CACHE_DIR)) {
+      for (const name of fs.readdirSync(CACHE_DIR)) {
+        if (/^msg-.*\.json\.gz(?:\.tmp)?$/.test(name)) {
+          fs.unlinkSync(path.join(CACHE_DIR, name));
+        }
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 let lastSelfWriteAt = 0;
 let watchTimer = null;
@@ -288,6 +344,22 @@ ipcMain.handle('write-state', (_event, data) => {
   return writeStateFile(data);
 });
 
+ipcMain.handle('read-msg-cache', (_event, account) => {
+  return readMsgCacheFile(account);
+});
+
+ipcMain.handle('write-msg-cache', (_event, account, data) => {
+  return writeMsgCacheFile(account, data);
+});
+
+ipcMain.on('write-msg-cache-sync', (event, account, data) => {
+  event.returnValue = writeMsgCacheFile(account, data);
+});
+
+ipcMain.handle('clear-msg-cache', (_event, account) => {
+  return clearMsgCacheFile(account);
+});
+
 ipcMain.handle('copy-image', async (_event, src) => {
   try {
     const s = String(src || '');
@@ -309,6 +381,29 @@ ipcMain.handle('copy-image', async (_event, src) => {
     return true;
   } catch {
     return false;
+  }
+});
+
+ipcMain.handle('deepseek-chat', async (_event, req) => {
+  try {
+    const key = String(req?.key || '').trim();
+    const payload = req?.payload;
+    if (!key || !payload) {
+      return { ok: false, status: 400, text: JSON.stringify({ error: { message: 'need key + payload' } }) };
+    }
+    const r = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer ' + key,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(120000),
+    });
+    const text = await r.text();
+    return { ok: r.ok, status: r.status, text };
+  } catch (e) {
+    return { ok: false, status: 0, text: e instanceof Error ? e.message : String(e) };
   }
 });
 

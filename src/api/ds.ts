@@ -1,4 +1,4 @@
-import { dsProxyUrl, mediaUrl } from './rpc';
+import { mediaUrl } from './rpc';
 import type { ConvItem, DsSettings, DsStats, LocalMsg } from './types';
 
 const CONTEXT_LIMIT = 500;
@@ -144,13 +144,26 @@ export async function generateContinuation(
     body.reasoning_effort = effort === 'high' ? 'high' : 'low';
   }
 
-  const r = await fetch(dsProxyUrl(), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ key, payload: body }),
-  });
-  const txt = await r.text();
-  if (!r.ok) throw new Error(`HTTP ${r.status} ${txt.slice(0, 160)}`);
+  let status = 0;
+  let ok = false;
+  let txt = '';
+  if (window.electronAPI?.deepseekChat) {
+    // Electron 主进程直连 DeepSeek（无 CORS 限制，也不再依赖数据层公网 /ds 代理）
+    const res = await window.electronAPI.deepseekChat({ key, payload: body });
+    status = res.status;
+    ok = res.ok;
+    txt = res.text;
+  } else {
+    const r = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+      body: JSON.stringify(body),
+    });
+    status = r.status;
+    ok = r.ok;
+    txt = await r.text();
+  }
+  if (!ok) throw new Error(`HTTP ${status} ${txt.slice(0, 160)}`);
   const j = JSON.parse(txt) as {
     usage?: { prompt_cache_hit_tokens?: number; prompt_cache_miss_tokens?: number };
     choices?: Array<{ message?: { content?: unknown; reasoning_content?: string }; finish_reason?: string }>;

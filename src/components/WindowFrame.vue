@@ -56,7 +56,14 @@ const dragDx = ref(0);
 const dragDy = ref(0);
 const dragging = ref(false);
 
-watch([() => props.stageW, () => props.stageH], () => {
+watch([() => props.stageW, () => props.stageH, () => props.width, () => props.height], () => {
+  const sw = props.stageW || 1355;
+  const sh = props.stageH || 1021;
+  if (props.width >= sw - 60 && props.height >= sh - 100) {
+    left.value = Math.max(0, Math.round((sw - props.width) / 2));
+    top.value = Math.max(48, Math.round((sh - props.height + 48) / 2));
+    return;
+  }
   const c = clampPos(left.value, top.value);
   left.value = c.l;
   top.value = c.t;

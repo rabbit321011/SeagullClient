@@ -20,9 +20,17 @@ export interface ElectronAPI {
   onOpenConv: (cb: (payload: { account?: string; conv?: string }) => void) => () => void;
   readStateSync?: () => { store?: Record<string, unknown>; settings?: AppSettings } | null;
   writeState?: (data: { store: Record<string, unknown>; settings: AppSettings }) => Promise<boolean>;
+  readMsgCache?: (account: string) => Promise<AccountMsgCache | null>;
+  writeMsgCache?: (account: string, data: AccountMsgCache) => Promise<boolean>;
+  writeMsgCacheSync?: (account: string, data: AccountMsgCache) => boolean;
+  clearMsgCache?: (account?: string) => Promise<boolean>;
   onStateChanged?: (cb: (data: { store?: Record<string, unknown>; settings?: AppSettings }) => void) => () => void;
   getPathForFile?: (file: File) => string;
   copyImage?: (src: string) => Promise<boolean>;
+  deepseekChat?: (req: {
+    key: string;
+    payload: Record<string, unknown>;
+  }) => Promise<{ ok: boolean; status: number; text: string }>;
   quit: () => Promise<void>;
 }
 
@@ -107,7 +115,7 @@ export type SendSegment =
   | { type: 'text'; text: string }
   | { type: 'reply'; id: string }
   | { type: 'at'; qq: string }
-  | { type: 'image' | 'video' | 'record' | 'file'; file: string }
+  | { type: 'image' | 'video' | 'record' | 'file'; file: string; name?: string }
   | { type: 'face'; id: string };
 
 export interface RequestItem {
@@ -190,4 +198,14 @@ export interface AppSettings {
   notify?: boolean;
   ds?: DsSettings;
   dsStats?: DsStats;
+}
+
+export interface AccountMsgCache {
+  version: 1;
+  sourceUrl: string;
+  account: string;
+  pull: number;
+  savedAt: number;
+  convs: ConvItem[];
+  threads: Record<string, LocalMsg[]>;
 }

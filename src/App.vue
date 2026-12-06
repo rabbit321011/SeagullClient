@@ -22,7 +22,6 @@ const stageW = ref(1355);
 const stageH = ref(1021);
 const menuOpen = ref(false);
 const menuIdx = ref(0);
-const topZ = ref(30);
 
 const dockRef = ref<InstanceType<typeof DockBar> | null>(null);
 const chatRef = ref<InstanceType<typeof ChatWindow> | null>(null);
@@ -272,9 +271,8 @@ onUnmounted(() => {
         :scale="scale"
         :stage-w="stageW"
         :stage-h="stageH"
-        :z-index="topZ"
+        :z-index="20"
         @close="state.activeWindow = null"
-        @focus="topZ++"
       />
 
       <ChatWindow
@@ -283,9 +281,8 @@ onUnmounted(() => {
         :scale="scale"
         :stage-w="stageW"
         :stage-h="stageH"
-        :z-index="topZ"
+        :z-index="20"
         @close="state.activeWindow = null"
-        @focus="topZ++"
       />
 
       <QzoneWindow
@@ -293,9 +290,8 @@ onUnmounted(() => {
         :scale="scale"
         :stage-w="stageW"
         :stage-h="stageH"
-        :z-index="topZ"
+        :z-index="20"
         @close="state.activeWindow = null"
-        @focus="topZ++"
       />
 
       <ConsoleWindow
@@ -303,9 +299,8 @@ onUnmounted(() => {
         :scale="scale"
         :stage-w="stageW"
         :stage-h="stageH"
-        :z-index="topZ"
+        :z-index="20"
         @close="state.activeWindow = null"
-        @focus="topZ++"
       />
 
       <MediaModals :scale="scale" :stage-w="stageW" :stage-h="stageH" />

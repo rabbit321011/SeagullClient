@@ -129,7 +129,14 @@ function scrollSelectedIntoView() {
     const vp = vpRef.value;
     if (!vp) return;
     const row = vp.querySelector(`[data-cidx="${state.contactsSelIdx}"]`) as HTMLElement | null;
-    if (row) row.scrollIntoView({ block: 'nearest' });
+    if (!row) return;
+    const top = row.offsetTop;
+    const bottom = top + row.offsetHeight;
+    if (top < vp.scrollTop) {
+      vp.scrollTop = top;
+    } else if (bottom > vp.scrollTop + vp.clientHeight) {
+      vp.scrollTop = bottom - vp.clientHeight;
+    }
   });
 }
 

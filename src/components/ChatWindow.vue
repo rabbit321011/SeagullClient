@@ -38,6 +38,7 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'focus'): void }>();
 
 const MSG_PAGE = 120;
 const pageLimit = ref(MSG_PAGE);
+const recentListRef = ref<HTMLElement | null>(null);
 const msgsRef = ref<HTMLElement | null>(null);
 const typerRef = ref<HTMLTextAreaElement | null>(null);
 const draft = ref('');
@@ -257,9 +258,9 @@ function scrollMessageElIntoCenter(mid: string): boolean {
   return true;
 }
 
-async function jumpToMessage(replyId?: string) {
+async function jumpToMessage(replyId?: string, sourceMsgId?: string) {
   if (!replyId || !msgsRef.value) return;
-  const key = String(replyId).trim();
+  let key = String(replyId).trim();
   const all = currentMessages.value;
   const idx = all.findIndex((x) => x.message_id && String(x.message_id).trim() === key);
 
@@ -283,6 +284,11 @@ async function jumpToMessage(replyId?: string) {
     await syncConvHistory(c.number, 40);
     await nextTick();
     const afterAll = currentMessages.value;
+    // 若该回复原为未入库占位 m:ref:...，补拉并 fullLoad 后会自动更新为目标超级海鸥 ID
+    if (sourceMsgId) {
+      const refreshed = afterAll.find((x) => x.message_id === sourceMsgId);
+      if (refreshed?.reply_to) key = String(refreshed.reply_to).trim();
+    }
     const afterIdx = afterAll.findIndex((x) => x.message_id && String(x.message_id).trim() === key);
     if (afterIdx >= 0) {
       const needCount = afterAll.length - afterIdx + 10;
@@ -335,12 +341,30 @@ function loadMore() {
   });
 }
 
-watch(() => currentConv.value?.number, () => {
+function ensureRecentRowVisible(convNumber?: string) {
+  if (!convNumber) return;
+  nextTick(() => {
+    const box = recentListRef.value;
+    if (!box) return;
+    const row = box.querySelector(`[data-rconv="${CSS.escape(convNumber)}"]`) as HTMLElement | null;
+    if (!row) return;
+    const top = row.offsetTop;
+    const bottom = top + row.offsetHeight;
+    if (top < box.scrollTop) {
+      box.scrollTop = top;
+    } else if (bottom > box.scrollTop + box.clientHeight) {
+      box.scrollTop = bottom - box.clientHeight;
+    }
+  });
+}
+
+watch(() => currentConv.value?.number, (num) => {
   pageLimit.value = MSG_PAGE;
   drawerOpen.value = false;
   ctxMenu.value = null;
   atQuery.value = null;
   scrollToBottom();
+  ensureRecentRowVisible(num);
 });
 
 watch(() => state.activeWindow, (w) => {
@@ -694,6 +718,7 @@ defineExpose({ focusTyper, moveRecent, scrollToBottom, msgsRef, typerRef, draft,
       <!-- 左侧最近聊天列表 -->
       <div style="position:absolute;left:0;top:0;width:338px;height:663px;border-right:2px solid #d6cfc2">
         <div
+          ref="recentListRef"
           class="no-scrollbar"
           style="position:absolute;left:0;top:12px;width:336px;height:639px;overflow-y:auto;overflow-x:hidden"
         >
@@ -707,6 +732,7 @@ defineExpose({ focusTyper, moveRecent, scrollToBottom, msgsRef, typerRef, draft,
           <div
             v-for="c in visibleRecentConvs"
             :key="c.number"
+            :data-rconv="c.number"
             class="list-row"
             :class="{ rowcur: currentConv?.number === c.number, rowsel: currentConv?.number === c.number }"
             style="height:85.8px"
@@ -859,7 +885,7 @@ defineExpose({ focusTyper, moveRecent, scrollToBottom, msgsRef, typerRef, draft,
                   v-if="m.reply_to"
                   class="reply-quote"
                   :title="`原消息 ID: ${m.reply_to}（点击跳转）`"
-                  @click="jumpToMessage(m.reply_to)"
+                  @click="jumpToMessage(m.reply_to, m.message_id)"
                 >
                   <template v-if="findQuotedMsg(m.reply_to)">
                     回复 {{ findQuotedMsg(m.reply_to)?.from_name || (findQuotedMsg(m.reply_to)?.dir === 'out' ? '我' : '对方') }}：{{ quotedSnippet(findQuotedMsg(m.reply_to)) }}
